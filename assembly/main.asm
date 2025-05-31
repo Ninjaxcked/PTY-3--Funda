@@ -22,24 +22,29 @@ section .data
           db '| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10|', 10
           db '-----------------------------------------', 10, 0
 
-    snakes db '.......Snakes.......', 10, 'Snake 1 is from 30 to 8', 10, 'Snake 2 is from 56 to 39 ', 10,'Snake 3 is from 43 to 66 ', 10, 'Snake 4 is from 97 to 52     ', 10, 10,0
+    snakes db '.......Snakes.......', 10, 'Snake 1 is from 30 to 8', 10, 'Snake 2 is from 56 to 39 ', 10, 10, 'Snake 3 is from 97 to 52     ', 10, 10,0
 
     ladders db '.......Ladders.......', 10, 'Ladder 1 is from 3 to 26', 10, 'Ladder 2 is from 22 to 58 ', 10, 'Ladder 3 is from 43 to 66 ', 10, 'Ladder 4 is from 60 to 86    ', 10, 10,0
     
-    prompt_jugadores db '¿Cuántos jugadores? (2 a 5): ', 0
+    prompt_jugadores db '¿Cuántos jugadores? (1 a 5): ', 0
     formato_entrada db '%d', 0
-    mensaje_jugador db 'Jugador %d está en posición %d', 10, 0
+    mensaje_jugador_turno db 'Jugador %d está en posición %d (Turnos: %d)', 10, 0
     mensaje_dado db 'Jugador %d lanza el dado y saca un %d', 10, 0
-    msg_enter db "Presione ENTER 2 veces para lanzar el dado...", 10, 0
+    msg_enter db 10, "Presione ENTER 2 veces para lanzar el dado...", 10, 0
     formato_char db "%c", 0
-    ganador_msg db 10, "🎉 ¡Jugador %d ha ganado!", 10, 0
+    ganador_msg_turnos db 10, "🎉 ¡Jugador %d ha ganado en %d turnos!", 10, 0
     clear_cmd db "/usr/bin/clear", 0
+    msg_escalera db '¡Subiste por una escalera!', 10, 0
+    msg_serpiente db '¡Caíste en una serpiente!', 10, 0
+
 
 
 section .bss
     buffer_char resb 1
-    jugadores resd 10         ; 5 jugadores × 2 valores (ID y posición)
+    jugadores resd 15 ; 5 jugadores × 3 valores (ID, posición, turnos)
     num_jugadores resd 1
+    pos_temp resd 1
+
 
 section .text
 global main
@@ -65,7 +70,7 @@ main:
 
 .validar_entrada:
     mov eax, [num_jugadores]
-    cmp eax, 2
+    cmp eax, 1
     jl .pedir_nuevamente
     cmp eax, 5
     jg .pedir_nuevamente
@@ -99,15 +104,18 @@ main:
     jge .fin_init
 
     mov ebx, ecx
-    shl ebx, 3            ; cada jugador usa 8 bytes 4 del id y 4 de la posición
-    mov edx, ecx
-    inc edx
-    mov [jugadores + ebx], edx
+    imul ebx, 12            ; cada jugador usa 12 bytes (ID, posición, turnos)
 
-    mov dword [jugadores + ebx + 4], 1
+    mov edx, ecx
+    inc edx                         ; ID = índice + 1
+    mov [jugadores + ebx], edx     ; Guardar ID
+
+    mov dword [jugadores + ebx + 4], 1   ; Posición inicial
+    mov dword [jugadores + ebx + 8], 0   ; Turnos
 
     inc ecx
     jmp .init_loop
+
 .fin_init:
 
 xor esi, esi         ; índice del jugador actual
@@ -118,8 +126,8 @@ xor esi, esi         ; índice del jugador actual
     jge .reiniciar_turno
 
     mov edi, esi
-    shl edi, 3            ; offset del jugador actual
-
+    imul edi, 12          ;  ← Cada jugador usa 12 bytes (3 × 4)
+            
     
     ; Limpiar pantalla
     mov eax, 0
@@ -149,17 +157,22 @@ xor esi, esi         ; índice del jugador actual
     call printf
     add esp, 4
 
-    eliminar enter anterior
-    push buffer_char
-    push formato_char
-    call scanf
-    add esp, 8
+    ;eliminar enter anterior
+    ;push buffer_char
+    ;push formato_char
+    ;call scanf
+    ;add esp, 8
 
     ; Leer ENTER real
     push buffer_char
     push formato_char
     call scanf
     add esp, 8
+
+    mov eax, [jugadores + edi + 8]
+    inc eax
+    mov [jugadores + edi + 8], eax
+
     
     ; Lanzar dado
     call rand
@@ -182,52 +195,84 @@ xor esi, esi         ; índice del jugador actual
     mov eax, [jugadores + edi + 4]
     add eax, ebx
 
-    ; === Verificar escaleras ===
-    cmp eax, 3
-    jne .check_ladder2
-    mov eax, 26
-    jmp .fin_escalera_serpiente
+        ; === Verificar escaleras ===
+        cmp eax, 3
+        jne .check_ladder2
+        mov eax, 26
+        mov [jugadores + edi + 4], eax
+        push msg_escalera
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
     .check_ladder2:
-    cmp eax, 22
-    jne .check_ladder3
-    mov eax, 58
-    jmp .fin_escalera_serpiente
+        cmp eax, 22
+        jne .check_ladder3
+        mov eax, 58
+        mov [jugadores + edi + 4], eax
+        push msg_escalera
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
     .check_ladder3:
-    cmp eax, 43
-    jne .check_ladder4
-    mov eax, 66
-    jmp .fin_escalera_serpiente
+        cmp eax, 43
+        jne .check_ladder4
+        mov eax, 66
+        mov [jugadores + edi + 4], eax
+        push msg_escalera
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
     .check_ladder4:
-    cmp eax, 60
-    jne .check_serpiente1
-    mov eax, 86
-    jmp .fin_escalera_serpiente
+        cmp eax, 60
+        jne .check_serpiente1
+        mov eax, 86
+        mov [jugadores + edi + 4], eax
+        push msg_escalera
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
+
 
     ; === Verificar serpientes ===
     .check_serpiente1:
         cmp eax, 30
         jne .check_serpiente2
         mov eax, 8
-        jmp .fin_escalera_serpiente
+        mov [jugadores + edi + 4], eax
+        push msg_serpiente
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
     .check_serpiente2:
         cmp eax, 56
         jne .check_serpiente3
         mov eax, 39
-        jmp .fin_escalera_serpiente
+        mov [jugadores + edi + 4], eax
+        push msg_serpiente
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
     .check_serpiente3:
         cmp eax, 97
-        jne .fin_escalera_serpiente
+        jne .sin_efecto
         mov eax, 52
-
-    .fin_escalera_serpiente:
         mov [jugadores + edi + 4], eax
+        push msg_serpiente
+        call printf
+        add esp, 4
+        jmp .verificar_ganador
 
-        mov eax, 2
+    .sin_efecto:
+        mov [jugadores + edi + 4], eax
+        jmp .verificar_ganador
+
+    .verificar_ganador:
+        mov eax, 3
         push eax
         call sleep
         add esp, 4
@@ -236,7 +281,6 @@ xor esi, esi         ; índice del jugador actual
         cmp eax, 100
         jl .no_gana
         jmp .ganador
-
 
     .no_gana:
         inc esi
@@ -248,41 +292,52 @@ xor esi, esi         ; índice del jugador actual
 
     .ganador:
         ; eax contiene la posición (100)
+        mov eax, 100
         mov [jugadores + edi + 4], eax
-
-        mov eax, [jugadores + edi]   ; ID del ganador
+        mov eax, [jugadores + edi]        ; ID
+        mov ebx, [jugadores + edi + 8]    ; turnos
+        push ebx
         push eax
-        push ganador_msg
+        push ganador_msg_turnos
         call printf
-        add esp, 8
+        add esp, 12
+
+
 
         call .mostrar_final
         jmp .fin
 
     .mostrar_final:
-        xor ebx, ebx           ; índice del jugador = 0
+    xor ebx, ebx                ; índice del jugador = 0
+
     .mostrar:
         mov eax, [num_jugadores]
         cmp ebx, eax
-        jge .ret_mostrar_final
+        jge .ret_mostrar_final      ; si ya mostramos todos, salir
 
         mov ecx, ebx
-        shl ecx, 3              ; offset = jugador × 8
+        imul ecx, 12                ; offset = jugador × 12 bytes
 
-        mov eax, [jugadores + ecx]      ; ID
-        mov edx, [jugadores + ecx + 4]  ; posición
+        mov  eax, [jugadores + ecx + 8]
+        mov  [pos_temp], eax
 
-        push edx
-        push eax
-        push mensaje_jugador
+        mov eax, [jugadores + ecx]       ; ID
+        mov edx, [jugadores + ecx + 4]   ; posición
+           ; turnos
+
+        push dword [pos_temp]                    ; turnos
+        push edx                    ; posición
+        push eax                    ; ID
+        push mensaje_jugador_turno
         call printf
-        add esp, 12
+        add esp, 16
 
         inc ebx
         jmp .mostrar
 
     .ret_mostrar_final:
         ret
+
 
     .fin:
         mov esp, ebp
