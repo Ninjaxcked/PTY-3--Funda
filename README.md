@@ -27,7 +27,7 @@ cd PTY-3--Funda
 DISFRUTAR
 
 ## Dificultades técnicas
-El tener que aprender un nuevo lenguaje siempre viene de muchas dificultades, el problema mas grande de este pryecto fue las verificaciones para avanzar el jeugo.
+El tener que aprender un nuevo lenguaje siempre viene de muchas dificultades, el problema mas grande de este proyecto fue las verificaciones para avanzar el juego.
 
 ## conclusiones
 -Benjamín: Me es dificil organizarme en el lenguaje utilizado, me es un gran desafio manejar el orden necesario 
