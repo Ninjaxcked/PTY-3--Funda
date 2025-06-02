@@ -24,7 +24,7 @@ section .data
           db '| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10|', 10
           db '-----------------------------------------', 10, 0
 
-    snakes db '.......Snakes.......', 10, 'Snake 1 is from 30 to 8', 10, 'Snake 2 is from 56 to 39 ', 10, 10, 'Snake 3 is from 97 to 52     ', 10, 10,0
+    snakes db '.......Snakes.......', 10, 'Snake 1 is from 30 to 8', 10, 'Snake 2 is from 56 to 39 ', 10, 'Snake 3 is from 97 to 52     ', 10, 10,0
 
     ladders db '.......Ladders.......', 10, 'Ladder 1 is from 3 to 26', 10, 'Ladder 2 is from 22 to 58 ', 10, 'Ladder 3 is from 43 to 66 ', 10, 'Ladder 4 is from 60 to 86    ', 10, 10,0
     
@@ -34,16 +34,20 @@ section .data
     mensaje_dado db 'Jugador %d lanza el dado y saca un %d', 10, 0
     msg_enter db 10, "Presione ENTER para lanzar el dado...", 10, 0
     formato_char db "%c", 0
-    ganador_msg_turnos db 10, "¡VICTORIA! ¡Jugador %d ha ganado en %d turnos!", 10, 0
+    ganador_msg_turnos db 10, "¡Jugador %d ha ganado en %d turnos!", 10, 0
     clear_cmd db "/usr/bin/clear", 0
     msg_escalera db '¡Subiste por una escalera!', 10, 0
     msg_serpiente db '¡Caíste en una serpiente!', 10, 0
+    msg_reiniciar db 10, "¿Desea jugar otra vez? (s/n): ", 0
+
 
 section .bss
     buffer_char resb 1
     jugadores resd 15 ; 5 jugadores × 3 valores (ID, posición, turnos)
     num_jugadores resd 1
     pos_temp resd 1
+    respuesta_reiniciar resb 1
+
 
 section .text
 global main
@@ -345,6 +349,29 @@ main:
     ret
 
 .fin:
+    mov eax, 3
+    push eax
+    call sleep
+    add esp, 4
+
+
+    ; Mostrar mensaje para reiniciar
+    push msg_reiniciar
+    call printf
+    add esp, 4
+
+    ; Leer caracter (s/n)
+    push respuesta_reiniciar
+    push formato_char
+    call scanf
+    add esp, 8
+
+    ; Comparar con 's' (ASCII 115)
+    movzx eax, byte [respuesta_reiniciar]
+    cmp eax, 's'
+    je main        ; Si es 's', reinicia desde main
+
+    ; Si no es 's', salir limpiamente
     mov esp, ebp
     pop ebp
     ret
