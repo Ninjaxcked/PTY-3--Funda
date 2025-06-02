@@ -21,7 +21,7 @@ Benjamín Adrián Jarquín Badilla - 2025076510
 - Docker instalado y en ejecución
 
 ### Pasos:
-git clone https://github.com/[usuario]/PTY-3--Funda.git
+git clone https://github.com/Ninjaxcked/PTY-3--Funda.git
 cd PTY-3--Funda
 ./run.sh main.asm
 DISFRUTAR
@@ -29,6 +29,6 @@ DISFRUTAR
 ## Dificultades técnicas
 El tener que aprender un nuevo lenguaje siempre viene de muchas dificultades, el problema mas grande de este proyecto fue las verificaciones para avanzar el juego.
 
-## conclusiones
--Benjamín: Me es dificil organizarme en el lenguaje utilizado, me es un gran desafio manejar el orden necesario 
+## conclusion
+Fue es dificil organizarme en el lenguaje utilizado, nos fue un gran desafio manejar el orden necesario 
 
