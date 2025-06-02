@@ -39,6 +39,8 @@ section .data
     msg_escalera db '¡Subiste por una escalera!', 10, 0
     msg_serpiente db '¡Caíste en una serpiente!', 10, 0
     msg_reiniciar db 10, "¿Desea jugar otra vez? (s/n): ", 0
+    msg_info_r db 10, "(Presione ENTER para lanzar el dado o 'r' para reiniciar)", 10, 0
+
 
 
 section .bss
@@ -71,6 +73,15 @@ flush_input:
 main:
     push ebp
     mov ebp, esp
+    
+
+     ; Limpiar pantalla
+    mov eax, 0
+    push eax
+    push clear_cmd
+    call system
+    add esp, 8
+    
 
     ; Mostrar tablero
     push board
@@ -166,13 +177,15 @@ main:
 
     call .mostrar_final
 
+    push msg_info_r
+    call printf
+    add esp, 4
+
+
     ; Mostrar mensaje para tirar dado
     push msg_enter
     call printf
     add esp, 4
-
-    ; Limpiar buffer de entrada
-    call flush_input
 
     ; Esperar ENTER válido
 .wait_enter:
@@ -180,9 +193,12 @@ main:
     push formato_char
     call scanf
     add esp, 8
-    
-    cmp byte [buffer_char], 10  ; Comparar con ENTER (ASCII 10)
-    jne .wait_enter           ; Si no es ENTER, volver a pedir
+
+    cmp byte [buffer_char], 'r'   ; ¿quiere reiniciar?
+    je main                       ; sí → saltar a main
+
+    cmp byte [buffer_char], 10    ; ENTER (ASCII 10)
+    jne .wait_enter               ; otra tecla → volver a pedir
 
     ; Incrementar turnos
     mov eax, [jugadores + edi + 8]
